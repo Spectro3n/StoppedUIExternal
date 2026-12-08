@@ -1,43 +1,43 @@
-# StoppedUI (NexUI) — Documentação
+# StoppedUI (NexUI) — Documentation
 
-Biblioteca de interface para Roblox (Luau) com janela flutuante, abas em formato *Dynamic Island*, seções recolhíveis, temas, keybinds e vários tipos de elementos (Toggle, Slider, Dropdown, ColorPicker etc.).
+Interface library for Roblox (Luau) featuring a floating window, *Dynamic Island*-style tabs, collapsible sections, themes, keybinds, and various element types (Toggle, Slider, Dropdown, ColorPicker, etc.).
 
-> **Nota sobre o nome:** o repositório se chama *StoppedUIExternal*, mas internamente a biblioteca se identifica como **NexUI** (ver `warn("[NexUI] ...")` e o título padrão da janela). São a mesma coisa.
-
----
-
-## Sumário
-
-1. [Instalação](#instalação)
-2. [Início rápido](#início-rápido)
-3. [Conceitos básicos](#conceitos-básicos)
-4. [Janela (`Library.new`)](#janela-librarynew)
-5. [Abas (`new_tab`)](#abas-new_tab)
-6. [Seções (`new_section`)](#seções-new_section)
-7. [Elementos (`section:element`)](#elementos-sectionelement)
-   - [Opções comuns](#opções-comuns)
-   - [Toggle](#toggle)
-   - [Slider](#slider)
-   - [Dropdown](#dropdown)
-   - [MultiDropdown](#multidropdown)
-   - [Button](#button)
-   - [TextBox](#textbox)
-   - [ColorPicker](#colorpicker)
-   - [Label](#label)
-   - [Separator](#separator)
-8. [Métodos comuns dos elementos](#métodos-comuns-dos-elementos)
-9. [Keybinds](#keybinds)
-10. [Dependências entre elementos](#dependências-entre-elementos)
-11. [Flags: lendo valores](#flags-lendo-valores)
-12. [Temas](#temas)
-13. [Ícones](#ícones)
-14. [Outras funções](#outras-funções)
-15. [Exemplo completo](#exemplo-completo)
-16. [Notas e armadilhas conhecidas](#notas-e-armadilhas-conhecidas)
+> **Note about the name:** the repository is named *StoppedUIExternal*, while internally the library identifies itself as **NexUI** (see `warn("[NexUI] ...")` and the default window title). They are the exact same thing.
 
 ---
 
-## Instalação
+## Table of Contents
+
+ 1. [Installation](#installation)
+ 2. [Quick Start](#quick-start)
+ 3. [Basic Concepts](#basic-concepts)
+ 4. [Window (`Library.new`)](#window-librarynew)
+ 5. [Tabs (`new_tab`)](#tabs-new_tab)
+ 6. [Sections (`new_section`)](#sections-new_section)
+ 7. [Elements (`section:element`)](#elements-sectionelement)
+    * [Common Options](#common-options)
+    * [Toggle](#toggle)
+    * [Slider](#slider)
+    * [Dropdown](#dropdown)
+    * [MultiDropdown](#multidropdown)
+    * [Button](#button)
+    * [TextBox](#textbox)
+    * [ColorPicker](#colorpicker)
+    * [Label](#label)
+    * [Separator](#separator)
+ 8. [Common Element Methods](#common-element-methods)
+ 9. [Keybinds](#keybinds)
+10. [Element Dependencies](#element-dependencies)
+11. [Flags: Reading Values](#flags-reading-values)
+12. [Themes](#themes)
+13. [Icons](#icons)
+14. [Other Functions](#other-functions)
+15. [Complete Example](#complete-example)
+16. [Known Notes and Pitfalls](#known-notes-and-pitfalls)
+
+---
+
+## Installation
 
 ```lua
 local Library = loadstring(game:HttpGet(
@@ -45,38 +45,38 @@ local Library = loadstring(game:HttpGet(
 ))()
 ```
 
-**Requisitos**
+**Requirements**
 
-- Um executor com suporte a `loadstring` e `game:HttpGet`.
-- Funções opcionais do executor (`gethui`, `syn.protect_gui`, `getcustomasset`, `writefile`, `isfile`) são usadas quando existem. Sem elas, a UI cai para o `PlayerGui` e ícones por URL/arquivo local não funcionam (IDs do Roblox continuam funcionando).
+* An executor supporting `loadstring` and `game:HttpGet`.
+* Optional executor functions (`gethui`, `syn.protect_gui`, `getcustomasset`, `writefile`, `isfile`) are used when available. Without them, the UI falls back to `PlayerGui` and icons loaded via URL/local file will not work (Roblox asset IDs continue to work).
 
 ---
 
-## Início rápido
+## Quick Start
 
 ```lua
 local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/Spectro3n/StoppedUIExternal/refs/heads/main/UI.lua"))()
 
-local Window  = Library.new("Minha UI", Enum.KeyCode.RightShift)
+local Window  = Library.new("My UI", Enum.KeyCode.RightShift)
 local Tab     = Window:new_tab("Main", "⚙")
-local Section = Tab:new_section("Geral", "Left")
+local Section = Tab:new_section("General", "Left")
 
-Section:element("Toggle", "Ativar", { flag = "ativar", default = false }, function(t)
+Section:element("Toggle", "Enable", { flag = "enable", default = false }, function(t)
     print("Toggle:", t.Toggle)
 end)
 
-Section:element("Slider", "Velocidade", {
-    flag = "velocidade", min = 0, max = 100, default = 50, suffix = "%",
+Section:element("Slider", "Speed", {
+    flag = "speed", min = 0, max = 100, default = 50, suffix = "%",
 }, function(t)
-    print("Slider:", t.Slider)   -- ⚠ o callback recebe uma TABELA, não um número
+    print("Slider:", t.Slider)   -- ⚠ the callback receives a TABLE, not a number
 end)
 ```
 
 ---
 
-## Conceitos básicos
+## Basic Concepts
 
-A hierarquia é sempre:
+The hierarchy is always:
 
 ```
 Library.new()  →  Window
@@ -85,136 +85,136 @@ Library.new()  →  Window
              └─ Section:element()  →  Element
 ```
 
-Regras que valem para **todos** os elementos:
+Rules that apply to **all** elements:
 
-| Regra | Detalhe |
-|---|---|
-| **Callback sempre recebe uma tabela** | Ex.: `{Toggle = true}`, `{Slider = 42}`, `{Dropdown = "A"}`. Veja a tabela em [Elementos](#elementos-sectionelement). |
-| **Callbacks rodam dentro de `pcall`** | Se o seu callback gerar erro, **nada é exibido**: ele falha em silêncio. |
-| **Cada elemento tem um `flag` único** | Se você não passar `flag`, ele é gerado como `NomeDaSeção_NomeDoElemento`. |
-| **Valores ficam em `Library.Flags[flag]`** | Ex.: `Library.Flags["velocidade"].Slider`. |
-| **Todos os elementos ficam em `Library.Elements[flag]`** | Útil para buscar um elemento por flag e chamar métodos nele. |
+| Rule | Detail |
+| --- | --- |
+| **Callbacks always receive a table** | E.g., `{Toggle = true}`, `{Slider = 42}`, `{Dropdown = "A"}`. See the table in [Elements](#elements-sectionelement). |
+| **Callbacks run inside `pcall`** | If your callback throws an error, **nothing is displayed**: it fails silently. |
+| **Every element has a unique `flag`** | If you omit `flag`, it is generated as `SectionName_ElementName`. |
+| **Values are stored in `Library.Flags[flag]`** | E.g., `Library.Flags["speed"].Slider`. |
+| **All elements are stored in `Library.Elements[flag]`** | Useful for fetching an element by flag and calling methods on it. |
 
 ---
 
-## Janela (`Library.new`)
+## Window (`Library.new`)
 
 ```lua
 local Window = Library.new(title, toggleKey)
 ```
 
-| Parâmetro | Tipo | Padrão | Descrição |
-|---|---|---|---|
-| `title` | `string` | `"NexUI"` | Título exibido na barra superior. |
-| `toggleKey` | `Enum.KeyCode` | `RightShift` | Tecla que abre/fecha a janela. |
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `string` | `"NexUI"` | Title displayed on the top bar. |
+| `toggleKey` | `Enum.KeyCode` | `RightShift` | Keybind that opens/closes the window. |
 
-O que a janela cria automaticamente:
+What the window creates automatically:
 
-- `ScreenGui` com nome aleatório (`__NexUI_XXXXX`), protegido via `syn.protect_gui` / `gethui` quando disponível.
-- Efeito de blur em `Lighting` (`__NexBlur`).
-- Barra superior arrastável com avatar, nome de exibição e data do jogador local.
-- **Dynamic Island** inferior com os botões de aba (também arrasta a janela).
-- Tooltip global, camada `Overlay` para popups e handler global de keybinds.
+* A randomly named `ScreenGui` (`__NexUI_XXXXX`), protected via `syn.protect_gui` / `gethui` when available.
+* A blur effect in `Lighting` (`__NexBlur`).
+* A draggable top bar featuring the local player's avatar, display name, and current date.
+* Bottom **Dynamic Island** with tab buttons (also drags the window).
+* Global tooltip, an `Overlay` layer for popups, and a global keybind handler.
 
-Propriedades úteis do objeto `Window`: `Window.Title`, `Window.Tabs`, `Window.ActiveTab`, `Window.Open`, `Window.Gui`, `Window.Main`, `Window.ToggleKey`.
+Useful properties of the `Window` object: `Window.Title`, `Window.Tabs`, `Window.ActiveTab`, `Window.Open`, `Window.Gui`, `Window.Main`, `Window.ToggleKey`.
 
 ---
 
-## Abas (`new_tab`)
+## Tabs (`new_tab`)
 
 ```lua
 local Tab = Window:new_tab(name, icon)
 ```
 
-| Parâmetro | Tipo | Descrição |
-|---|---|---|
-| `name` | `string` | Nome da aba (aparece no tooltip do botão). |
-| `icon` | `string?` | Emoji/letra **ou** ID de imagem do Roblox. Se omitido, usa a primeira letra do nome em maiúscula. |
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | Tab name (appears in the button tooltip). |
+| `icon` | `string?` | Emoji/character **or** Roblox image ID. If omitted, uses the first letter of the name in uppercase. |
 
-Formatos aceitos em `icon` para abas:
+Accepted formats for `icon` on tabs:
 
 ```lua
-Window:new_tab("Combat", "⚔")                       -- emoji / texto
-Window:new_tab("Visuals", "1234567890")             -- ID numérico (vira rbxassetid://...)
-Window:new_tab("Misc", "rbxassetid://1234567890")   -- asset completo
+Window:new_tab("Combat", "⚔")                       -- emoji / text
+Window:new_tab("Visuals", "1234567890")             -- numeric ID (becomes rbxassetid://...)
+Window:new_tab("Misc", "rbxassetid://1234567890")   -- full asset string
 ```
 
-A **primeira aba criada** é selecionada automaticamente.
+The **first created tab** is selected automatically.
 
-No Dynamic Island, apenas a aba ativa fica visível; passe o mouse sobre a ilha para expandir e ver todas.
+In the Dynamic Island, only the active tab is visible; hover over the island to expand and view all tabs.
 
 ---
 
-## Seções (`new_section`)
+## Sections (`new_section`)
 
 ```lua
 local Section = Tab:new_section(name, side, options)
 ```
 
-| Parâmetro | Tipo | Padrão | Descrição |
-|---|---|---|---|
-| `name` | `string` | — | Título do card (exibido em maiúsculas). |
-| `side` | `"Left"` \| `"Right"` | `"Left"` | Coluna onde o card será colocado. |
-| `options` | `table?` | `{}` | `{ collapsed = true }` inicia a seção recolhida. |
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | `string` | — | Card title (displayed in uppercase). |
+| `side` | `"Left"` \| `"Right"` | `"Left"` | Column where the card will be placed. |
+| `options` | `table?` | `{}` | `{ collapsed = true }` starts the section collapsed. |
 
-Métodos da seção:
+Section methods:
 
-| Método | Descrição |
-|---|---|
-| `section:element(type, name, options, callback)` | Cria um elemento. Veja [Elementos](#elementos-sectionelement). |
-| `section:set_collapsed(bool)` | Recolhe/expande a seção com animação. |
-| `section:sub_folder(name)` | Cria uma subpasta recolhível dentro da seção. Retorna um objeto com `folder:element(...)`. |
+| Method | Description |
+| --- | --- |
+| `section:element(type, name, options, callback)` | Creates an element. See [Elements](#elements-sectionelement). |
+| `section:set_collapsed(bool)` | Collapses/expands the section with an animation. |
+| `section:sub_folder(name)` | Creates a collapsible subfolder inside the section. Returns an object with `folder:element(...)`. |
 
-Clicar no cabeçalho do card também recolhe/expande.
+Clicking the card header also collapses/expands the section.
 
-### Sub-pastas
+### Subfolders
 
 ```lua
-local folder = Section:sub_folder("Avançado")
-folder:element("Toggle", "Opção interna", { flag = "interna" }, function(t) end)
+local folder = Section:sub_folder("Advanced")
+folder:element("Toggle", "Internal Option", { flag = "internal" }, function(t) end)
 ```
 
 ---
 
-## Elementos (`section:element`)
+## Elements (`section:element`)
 
 ```lua
 local elem = Section:element(type, name, options, callback)
 ```
 
-Os dois últimos argumentos são **flexíveis** — qualquer uma das ordens abaixo funciona:
+The last two arguments are **flexible** — any of the orders below work:
 
 ```lua
 Section:element("Toggle", "X", { default = true }, function(t) end)   -- options, callback
 Section:element("Toggle", "X", function(t) end, { default = true })   -- callback, options
-Section:element("Toggle", "X", function(t) end)                       -- só callback
-Section:element("Toggle", "X", { default = true })                    -- só options
+Section:element("Toggle", "X", function(t) end)                       -- callback only
+Section:element("Toggle", "X", { default = true })                    -- options only
 ```
 
-O método retorna o objeto do elemento (`elem`), que possui [métodos comuns](#métodos-comuns-dos-elementos) e métodos específicos do tipo.
+The method returns the element object (`elem`), which exposes [common methods](#common-element-methods) as well as type-specific methods.
 
-### Resumo: o que cada callback recebe
+### Summary: What Each Callback Receives
 
-| Tipo | Payload do callback | Chave em `Library.Flags[flag]` |
-|---|---|---|
+| Type | Callback Payload | Key in `Library.Flags[flag]` |
+| --- | --- | --- |
 | `Toggle` | `{ Toggle = boolean }` | `.Toggle`, `.Active` |
 | `Slider` | `{ Slider = number }` | `.Slider` |
 | `Dropdown` | `{ Dropdown = string }` | `.Dropdown` |
-| `MultiDropdown` | `{ Selected = { [opção] = true } }` | `.Selected` |
-| `Button` | `{}` (tabela vazia) | — |
+| `MultiDropdown` | `{ Selected = { [option] = true } }` | `.Selected` |
+| `Button` | `{}` (empty table) | — |
 | `TextBox` | `{ Text = string, Enter = boolean }` | `.Text` |
 | `ColorPicker` | `{ Color = Color3 }` | `.Color` |
-| `Label` / `Separator` | sem callback | — |
+| `Label` / `Separator` | no callback | — |
 
-### Opções comuns
+### Common Options
 
-Valem para todos os tipos (exceto onde indicado):
+Apply to all element types (except where noted):
 
-| Opção | Tipo | Descrição |
-|---|---|---|
-| `flag` | `string` | Identificador único. Padrão: `SeçãoNome_ElementoNome`. **Defina sempre que puder.** |
-| `desc` | `string` | Linha de descrição pequena sob o título (aumenta a altura da linha em 14 px). |
-| `tooltip` | `string` | Texto exibido após ~0,8 s com o mouse parado sobre o elemento. |
+| Option | Type | Description |
+| --- | --- | --- |
+| `flag` | `string` | Unique identifier. Default: `SectionName_ElementName`. **Always define this whenever possible.** |
+| `desc` | `string` | Small description line beneath the title (increases row height by 14 px). |
+| `tooltip` | `string` | Text displayed after hovering over the element for \~0.8 s. |
 
 ---
 
@@ -224,107 +224,107 @@ Valem para todos os tipos (exceto onde indicado):
 local t = Section:element("Toggle", "Auto Farm", {
     flag    = "autofarm",
     default = false,
-    desc    = "Farma automaticamente",
-    tooltip = "Liga/desliga o farm",
+    desc    = "Farms automatically",
+    tooltip = "Toggles farming on/off",
     locked  = false,
 }, function(data)
     print(data.Toggle)
 end)
 ```
 
-| Opção | Tipo | Padrão | Descrição |
-|---|---|---|---|
-| `default` | `boolean` | `false` | Estado inicial. |
-| `locked` | `boolean` | `false` | Trava o toggle **desligado**, com ícone de cadeado. `set_value` e keybinds são ignorados. |
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `default` | `boolean` | `false` | Initial state. |
+| `locked` | `boolean` | `false` | Locks the toggle **off** with a padlock icon. `set_value` and keybinds are ignored. |
 
-Métodos: `set_value(bool)`, `add_keybind(key, mode)` (veja [Keybinds](#keybinds)).
+Methods: `set_value(bool)`, `add_keybind(key, mode)` (see [Keybinds](#keybinds)).
 
-> O estado inicial `default = true` é aplicado **silenciosamente** (o callback não dispara na criação).
+> The initial `default = true` state is applied **silently** (the callback does not fire upon creation).
 
 ---
 
 ### Slider
 
 ```lua
-Section:element("Slider", "Distância", {
-    flag     = "distancia",
+Section:element("Slider", "Distance", {
+    flag     = "distance",
     min      = 0,
     max      = 500,
     default  = 100,
     decimals = 0,
     step     = 10,
     suffix   = " studs",
-    desc     = "Alcance máximo",
+    desc     = "Maximum range",
 }, function(data)
-    local valor = data.Slider      -- ✅ use data.Slider
-    print(valor)
+    local value = data.Slider      -- ✅ use data.Slider
+    print(value)
 end)
 ```
 
-| Opção | Tipo | Padrão | Descrição |
-|---|---|---|---|
-| `min` | `number` | `0` | Valor mínimo. |
-| `max` | `number` | `100` | Valor máximo. Se `max <= min`, vira `min + 1`. |
-| `default` | `number` | `min` | Valor inicial (é limitado a `[min, max]`). |
-| `decimals` | `number` | `0` | Casas decimais do valor **e** da exibição. |
-| `step` | `number?` | — | Incremento fixo (ex.: `5` → 0, 5, 10…). |
-| `suffix` | `string` | `""` | Texto após o valor (`"%"`, `" studs"`…). |
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `min` | `number` | `0` | Minimum value. |
+| `max` | `number` | `100` | Maximum value. If `max <= min`, it becomes `min + 1`. |
+| `default` | `number` | `min` | Initial value (clamped to `[min, max]`). |
+| `decimals` | `number` | `0` | Decimal places for both the actual value **and** display. |
+| `step` | `number?` | — | Fixed increment (e.g., `5` → 0, 5, 10…). |
+| `suffix` | `string` | `""` | Text appended after the value (`"%"`, `" studs"`, etc.). |
 
-Interações: arrastar a barra (mouse ou toque) ou **clicar no valor** para digitar um número manualmente. O valor digitado também passa por `step`, `decimals` e `min/max`.
+Interactions: drag the bar (mouse or touch) or **click the value** to type a number manually. Typed numbers also go through `step`, `decimals`, and `min/max` clamping.
 
-Métodos: `set_value(n)`, `set_range(min, max)`.
+Methods: `set_value(n)`, `set_range(min, max)`.
 
-#### ⚠ Slider: o detalhe na construção
+#### ⚠ Slider: Crucial Construction Details
 
-O slider funciona corretamente, mas **o jeito de construí-lo tem um detalhe que pega muita gente**. Todos estes pontos vêm do comportamento real do código:
+The slider works properly, but **how you construct it has a catch that trips up many users**. All of these points come directly from the actual code behavior:
 
-**1. O callback recebe uma tabela `{ Slider = valor }`, não o número.**
+**1. The callback receives a table `{ Slider = value }`, not the raw number.**
 
-Isso é o ponto mais importante. Como todos os callbacks da biblioteca rodam dentro de `pcall`, usar o argumento como número **não mostra erro nenhum**: o slider se move normalmente, mas o seu código não faz efeito.
+This is the most important detail. Because every callback in the library runs inside `pcall`, treating the argument as a number **shows no error at all**: the slider moves visually, yet your code does nothing.
 
 ```lua
--- ❌ ERRADO — o erro "arithmetic on a table value" é engolido pelo pcall
+-- ❌ WRONG — the "arithmetic on a table value" error is swallowed by pcall
 Section:element("Slider", "Speed", { min = 0, max = 100 }, function(v)
-    humanoid.WalkSpeed = v          -- v é uma tabela!
+    humanoid.WalkSpeed = v          -- v is a table!
 end)
 
--- ✅ CERTO
+-- ✅ RIGHT
 Section:element("Slider", "Speed", { min = 0, max = 100 }, function(data)
     humanoid.WalkSpeed = data.Slider
 end)
 ```
 
-O callback é disparado **uma única vez** por atualização (versões antigas da biblioteca chamavam duas vezes, uma com número e outra com tabela; isso já foi corrigido). Se você migrou um script antigo que esperava o número cru, basta trocar `v` por `data.Slider`.
+The callback fires **only once** per update (older versions of the library fired twice, once with a number and once with a table; this has been fixed). If you migrated an older script that expected a raw number, simply replace `v` with `data.Slider`.
 
-**2. Se usar `step` com valores fracionados, defina `decimals` também.**
+**2. If using `step` with fractional values, also set `decimals`.**
 
-O valor passa primeiro por `step` e **depois** é arredondado por `decimals`. Com `decimals = 0` (padrão), um `step = 0.5` acaba arredondado para inteiros.
+The value is snapped to `step` first and **then** rounded to `decimals`. With `decimals = 0` (default), a `step = 0.5` ends up rounded back to integers.
 
 ```lua
--- ❌ step 0.5 mas decimals = 0 → o valor volta a ser inteiro
+-- ❌ step 0.5 with decimals = 0 → value rounds back to whole numbers
 { min = 0, max = 5, step = 0.5 }
 
--- ✅ combine step e decimals
+-- ✅ combine step and decimals
 { min = 0, max = 5, step = 0.5, decimals = 1 }
 ```
 
-**3. Use `flag` explícito e único.**
+**3. Use an explicit and unique `flag`.**
 
-O flag padrão é `Seção_Nome`. Dois sliders com o mesmo nome na mesma seção (ex.: "Speed" em duas sub-pastas) compartilham o mesmo flag e um sobrescreve o outro em `Library.Flags` e `Library.Elements`.
+The default flag is `Section_Name`. Two sliders with the same name in the same section (e.g., "Speed" across two subfolders) share the same flag and overwrite each other in `Library.Flags` and `Library.Elements`.
 
-**4. Leitura fora do callback.**
+**4. Reading outside the callback:**
 
 ```lua
-local atual = Library.Flags["velocidade"].Slider
--- ou
-local atual = Library.Elements["velocidade"]:get_value()
+local current = Library.Flags["speed"].Slider
+-- or
+local current = Library.Elements["speed"]:get_value()
 ```
 
-**5. Padrão recomendado de construção:**
+**5. Recommended construction pattern:**
 
 ```lua
-Section:element("Slider", "Velocidade", {
-    flag     = "velocidade",   -- único
+Section:element("Slider", "Speed", {
+    flag     = "speed",   -- unique
     min      = 0,
     max      = 100,
     default  = 16,
@@ -332,8 +332,8 @@ Section:element("Slider", "Velocidade", {
     step     = 1,
     suffix   = "",
 }, function(data)
-    local value = data.Slider  -- sempre via .Slider
-    -- sua lógica aqui
+    local value = data.Slider  -- always access via .Slider
+    -- your logic here
 end)
 ```
 
@@ -342,105 +342,104 @@ end)
 ### Dropdown
 
 ```lua
-Section:element("Dropdown", "Alvo", {
-    flag    = "alvo",
-    options = { "Cabeça", "Torso", "Pernas" },
+Section:element("Dropdown", "Target", {
+    flag    = "target",
+    options = { "Head", "Torso", "Legs" },
     default = "Torso",
 }, function(data)
     print(data.Dropdown)
 end)
 ```
 
-| Opção | Tipo | Padrão | Descrição |
-|---|---|---|---|
-| `options` | `{string}` | `{"Option"}` | Lista de opções. |
-| `default` | `string` | `options[1]` | Opção inicial. |
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `options` | `{string}` | `{"Option"}` | List of options. |
+| `default` | `string` | `options[1]` | Initial option. |
 
-Com **mais de 7 opções** o menu ganha uma caixa de busca automaticamente.
+When there are **more than 7 options**, the dropdown menu automatically includes a search bar.
 
-Métodos: `set_value(str)`, `set_options(newOptions, keepValue)`.
-`keepValue = true` mantém o valor atual se ele ainda existir na nova lista; caso contrário seleciona a primeira opção.
+Methods: `set_value(str)`, `set_options(newOptions, keepValue)`. `keepValue = true` preserves the current value if it still exists in the new list; otherwise, it selects the first option.
 
 ---
 
 ### MultiDropdown
 
 ```lua
-Section:element("MultiDropdown", "Partes", {
-    flag    = "partes",
-    options = { "Cabeça", "Torso", "Braços", "Pernas" },
-    default = { "Cabeça", "Torso" },   -- ← array
+Section:element("MultiDropdown", "Parts", {
+    flag    = "parts",
+    options = { "Head", "Torso", "Arms", "Legs" },
+    default = { "Head", "Torso" },   -- ← array
 }, function(data)
-    for opcao, ativo in pairs(data.Selected) do
-        print(opcao, ativo)
+    for option, active in pairs(data.Selected) do
+        print(option, active)
     end
 end)
 ```
 
-- `default` é um **array** de strings.
-- O valor (`data.Selected` / `Library.Flags[flag].Selected`) é um **dicionário** `{ [opção] = true }`. Opções desmarcadas **não aparecem** na tabela.
-- O texto exibido mostra os nomes (até 2), `N selected` (3+) ou `None`.
+* `default` is an **array** of strings.
+* The value (`data.Selected` / `Library.Flags[flag].Selected`) is a **dictionary** `{ [option] = true }`. Unselected options **do not appear** in the table.
+* The displayed text shows the names (up to 2), `N selected` (3+), or `None`.
 
 ```lua
-if Library.Flags["partes"].Selected["Cabeça"] then ... end
+if Library.Flags["parts"].Selected["Head"] then ... end
 ```
 
-Métodos: `set_value(dict)`, `set_options(newOptions, keepSelection)`.
+Methods: `set_value(dict)`, `set_options(newOptions, keepSelection)`.
 
 ---
 
 ### Button
 
 ```lua
-Section:element("Button", "Resetar", { desc = "Volta tudo ao padrão" }, function()
-    print("clicado")
+Section:element("Button", "Reset", { desc = "Resets everything to default" }, function()
+    print("clicked")
 end)
 ```
 
-Métodos: `set_text(str)`.
+Methods: `set_text(str)`.
 
 ---
 
 ### TextBox
 
 ```lua
-Section:element("TextBox", "Nome", {
-    flag        = "nome",
+Section:element("TextBox", "Name", {
+    flag        = "name",
     default     = "",
-    placeholder = "Digite aqui...",
+    placeholder = "Type here...",
 }, function(data)
-    print(data.Text, data.Enter)   -- Enter = true se confirmou com Enter
+    print(data.Text, data.Enter)   -- Enter = true if submitted by pressing Enter
 end)
 ```
 
-O callback dispara quando o campo **perde o foco**. `Library.Flags[flag].Text` é atualizado em tempo real, a cada caractere.
+The callback fires when the box **loses focus**. `Library.Flags[flag].Text` updates in real time on every character typed.
 
-Métodos: `set_value(str)` — atualiza o texto e a flag sem disparar callback.
+Methods: `set_value(str)` — updates the text and flag without firing the callback.
 
 ---
 
 ### ColorPicker
 
 ```lua
-Section:element("ColorPicker", "Cor do ESP", {
-    flag    = "esp_cor",
+Section:element("ColorPicker", "ESP Color", {
+    flag    = "esp_color",
     default = Color3.fromRGB(255, 0, 0),
 }, function(data)
     print(data.Color)
 end)
 ```
 
-Clique no quadradinho de cor para abrir o seletor (quadrado SV, barra de matiz, preview e campo HEX). O popup abre à esquerda do swatch e vai para a direita se não houver espaço.
+Click the color swatch to open the picker (SV square, hue bar, preview, and HEX field). The popup opens to the left of the swatch and shifts to the right if there isn't enough screen space.
 
-Métodos: `set_value(Color3)`.
+Methods: `set_value(Color3)`.
 
 ---
 
 ### Label
 
 ```lua
-local lbl = Section:element("Label", "Texto informativo com quebra de linha automática.")
-lbl:set_text("Novo texto")
+local lbl = Section:element("Label", "Informational text with automatic line wrapping.")
+lbl:set_text("New text")
 ```
 
 ---
@@ -448,177 +447,177 @@ lbl:set_text("Novo texto")
 ### Separator
 
 ```lua
-Section:element("Separator", "")          -- linha simples
-Section:element("Separator", "Avançado")  -- linha com título centralizado
+Section:element("Separator", "")          -- plain line
+Section:element("Separator", "Advanced")  -- line with centered title
 ```
 
 ---
 
-## Métodos comuns dos elementos
+## Common Element Methods
 
-Disponíveis em **todos** os elementos retornados por `section:element`:
+Available on **all** elements returned by `section:element`:
 
-| Método | Descrição |
-|---|---|
-| `elem:set_visible(bool)` | Mostra/oculta a linha do elemento. |
-| `elem:get_value()` | Retorna o valor atual (`boolean`, `number`, `string`, `table` ou `Color3`, conforme o tipo). |
-| `elem:set_value(v)` | Define o valor **e dispara o callback** (não existe em Button/Label/Separator). |
-| `elem:depends_on(flag, fn)` | Veja [Dependências](#dependências-entre-elementos). Retorna o próprio elemento. |
-| `elem:set_callback(fn)` | Veja a [nota nas armadilhas](#notas-e-armadilhas-conhecidas). |
+| Method | Description |
+| --- | --- |
+| `elem:set_visible(bool)` | Shows/hides the element row. |
+| `elem:get_value()` | Returns the current value (`boolean`, `number`, `string`, `table`, or `Color3`, depending on element type). |
+| `elem:set_value(v)` | Sets the value **and triggers the callback** (does not exist on Button/Label/Separator). |
+| `elem:depends_on(flag, fn)` | See [Element Dependencies](#element-dependencies). Returns the element itself. |
+| `elem:set_callback(fn)` | See the [note in Known Pitfalls](#known-notes-and-pitfalls). |
 
-Propriedades do elemento: `elem.Type`, `elem.Name`, `elem.Flag`.
+Element properties: `elem.Type`, `elem.Name`, `elem.Flag`.
 
-### Indicador de alteração (dirty dot)
+### Modified Indicator (Dirty Dot)
 
-Toggle, Slider, Dropdown, MultiDropdown e ColorPicker mostram um pontinho amarelo no canto esquerdo quando o valor atual é **diferente do padrão** (`default`). Ele some quando o valor volta ao padrão.
+Toggle, Slider, Dropdown, MultiDropdown, and ColorPicker display a small yellow dot on the left edge whenever the current value **differs from its default** (`default`). It disappears when the value returns to default.
 
 ---
 
 ## Keybinds
 
-Somente elementos **Toggle** suportam keybind.
+Only **Toggle** elements support keybinds.
 
 ```lua
 local t = Section:element("Toggle", "Fly", { flag = "fly" }, function(d) end)
-t:add_keybind(Enum.KeyCode.F, "Toggle")   -- tecla padrão e modo
+t:add_keybind(Enum.KeyCode.F, "Toggle")   -- default key and mode
 ```
 
-Ao chamar `add_keybind`, um ícone de engrenagem aparece ao lado do toggle. Clicando nele o usuário abre o popup para:
+Calling `add_keybind` adds a gear icon next to the toggle. Clicking it opens a popup allowing the user to:
 
-- Trocar a tecla (clicar → pressionar nova tecla) ou limpar com **Clear**.
-- Escolher o modo.
+* Change the key (click → press a new key) or clear it with **Clear**.
+* Select the activation mode.
 
-| Modo | Comportamento |
-|---|---|
-| `"Toggle"` | Cada pressionar alterna ligado/desligado. |
-| `"Hold"` | Ligado enquanto a tecla estiver pressionada. |
-| `"Always"` | Pressionar liga o toggle e ele permanece ligado. |
+| Mode | Behavior |
+| --- | --- |
+| `"Toggle"` | Each press alternates between on and off. |
+| `"Hold"` | Active only while the key is held down. |
+| `"Always"` | Pressing turns the toggle on and keeps it on. |
 
-Os keybinds **não disparam** se o jogo estiver capturando o input (ex.: digitando no chat — `gameProcessedEvent`). A tecla definida em `Library.new(…, toggleKey)` para abrir/fechar a janela é tratada antes dessa verificação.
+Keybinds **do not trigger** if the game is capturing input (e.g., typing in chat — `gameProcessedEvent`). The window toggle key set in `Library.new(…, toggleKey)` is handled before this check.
 
-Quando o usuário altera tecla/modo pelo popup, os valores ficam em `Library.Flags[flag].Keybind` e `Library.Flags[flag].Mode`.
+When the user changes the key/mode via the popup, the updated values are stored in `Library.Flags[flag].Keybind` and `Library.Flags[flag].Mode`.
 
-### Lista de keybinds na tela
+### On-Screen Keybind List
 
 ```lua
-Library.KeybindList(Window, true)    -- mostra (arrastável pelo título)
-Library.KeybindList(Window, false)   -- oculta
+Library.KeybindList(Window, true)    -- show (draggable by its title)
+Library.KeybindList(Window, false)   -- hide
 ```
 
-Ou, usando a sintaxe de método: `Window:KeybindList(true)`. Ela atualiza a cada 0,5 s e lista apenas toggles **ligados** que tenham keybind, no formato `[TECLA M]` (`T` = Toggle, `H` = Hold, `A` = Always).
+Alternatively, using method syntax: `Window:KeybindList(true)`. It refreshes every 0.5 s and lists only **enabled** toggles that have a keybind, formatted as `[KEY M]` (`T` = Toggle, `H` = Hold, `A` = Always).
 
 ---
 
-## Dependências entre elementos
+## Element Dependencies
 
-Mostra/oculta um elemento conforme o valor de outro.
+Shows or hides an element based on the value of another element.
 
 ```lua
-Section:element("Toggle", "Usar FOV", { flag = "usar_fov" }, function() end)
+Section:element("Toggle", "Use FOV", { flag = "use_fov" }, function() end)
 
-Section:element("Slider", "Tamanho do FOV", { flag = "fov_size", min = 10, max = 400, default = 100 }, function() end)
-    :depends_on("usar_fov", function(flags)
-        return flags.Toggle        -- flags = Library.Flags["usar_fov"]
+Section:element("Slider", "FOV Size", { flag = "fov_size", min = 10, max = 400, default = 100 }, function() end)
+    :depends_on("use_fov", function(flags)
+        return flags.Toggle        -- flags = Library.Flags["use_fov"]
     end)
 ```
 
-- `fn` recebe a tabela `Library.Flags[targetFlag]` e deve retornar `true` (visível) ou `false` (oculto).
-- A condição é avaliada na criação e **a cada mudança** do elemento alvo.
-- Cada elemento pode depender de **um** alvo por vez (o registro é por `flag` do dependente).
+* `fn` receives the `Library.Flags[targetFlag]` table and must return `true` (visible) or `false` (hidden).
+* The condition is evaluated upon creation and **every time** the target element changes.
+* Each element can depend on **one** target at a time (registered per dependent `flag`).
 
 ---
 
-## Flags: lendo valores
+## Flags: Reading Values
 
 ```lua
--- Por tabela de flags
+-- Via the Flags table
 local on   = Library.Flags["autofarm"].Toggle
-local spd  = Library.Flags["velocidade"].Slider
-local alvo = Library.Flags["alvo"].Dropdown
-local cor  = Library.Flags["esp_cor"].Color
-local txt  = Library.Flags["nome"].Text
-local sel  = Library.Flags["partes"].Selected
+local spd  = Library.Flags["speed"].Slider
+local tgt  = Library.Flags["target"].Dropdown
+local col  = Library.Flags["esp_color"].Color
+local txt  = Library.Flags["name"].Text
+local sel  = Library.Flags["parts"].Selected
 
--- Por elemento
-local el = Library.Elements["velocidade"]
+-- Via the Elements table
+local el = Library.Elements["speed"]
 print(el:get_value())
 el:set_value(80)
 ```
 
-Útil para ler configurações dentro de loops (`RunService`) sem depender de callbacks.
+Useful for reading settings inside loops (`RunService`) without relying on callbacks.
 
 ---
 
-## Temas
+## Themes
 
 ```lua
 Library:SetTheme("Ocean")
 ```
 
-Temas disponíveis: `Default`, `Stopped`, `Midnight`, `Ocean`, `Rose`, `Sunset`, `Mono`.
+Available themes: `Default`, `Stopped`, `Midnight`, `Ocean`, `Rose`, `Sunset`, `Mono`.
 
-- A troca é animada (tween de 0,4 s) e afeta todos os elementos já criados.
-- Nome inválido gera `warn` e não altera nada.
-- `Library.CurrentTheme` guarda o nome do tema ativo.
-- `Library.Themes` contém as paletas. Para criar um tema próprio, adicione uma tabela com **todas** as chaves de `Library.Themes.Default`:
+* Theme switching is animated (0.4 s tween) and updates all existing elements.
+* Passing an invalid theme name prints a `warn` and changes nothing.
+* `Library.CurrentTheme` stores the active theme name.
+* `Library.Themes` contains the color palettes. To create a custom theme, add a table containing **all** keys from `Library.Themes.Default`:
 
 ```lua
-Library.Themes.Meu = {
+Library.Themes.Custom = {
     BG = Color3.fromRGB(10,10,10), IconBar = ..., Panel = ..., Elevated = ..., Hover = ..., Active = ...,
     Card = ..., CardHead = ..., Accent = ..., AccentDim = ..., AccentGlow = ...,
     Text = ..., TextSub = ..., TextMut = ..., TextDis = ...,
     Border = ..., BorderLight = ..., Success = ..., Warning = ..., Danger = ...,
     ToggleBg = ..., ToggleKnob = ..., SliderTrack = ..., SliderFill = ..., SliderKnob = ...,
 }
-Library:SetTheme("Meu")
+Library:SetTheme("Custom")
 ```
 
 ---
 
-## Ícones
+## Icons
 
-`Library.Icons` contém os ícones nativos usados internamente:
+`Library.Icons` contains the built-in icons used internally:
 
-| Chave | Uso |
-|---|---|
-| `Lock` | Cadeado dos toggles `locked`. |
-| `Arrow` | Setas de seções, subpastas e dropdowns. |
-| `Gear` | Engrenagem de keybind. |
+| Key | Usage |
+| --- | --- |
+| `Lock` | Padlock icon on `locked` toggles. |
+| `Arrow` | Arrows on sections, subfolders, and dropdowns. |
+| `Gear` | Keybind settings gear icon. |
 
-O renderizador interno de ícones aceita: emoji/texto, ID numérico, `rbxassetid://…`, `rbxasset://…`, arquivo local `.png/.jpg` e URL `http(s)` (baixada e cacheada com `writefile`, quando o executor suporta).
+The internal icon renderer accepts: emoji/text, numeric ID, `rbxassetid://…`, `rbxasset://…`, local `.png/.jpg` file, and `http(s)` URL (downloaded and cached via `writefile` when supported by the executor).
 
 ---
 
-## Outras funções
+## Other Functions
 
 ### `Library:Dialog(title, message, onConfirm, onCancel)`
 
-Abre um diálogo modal com botões **Confirm** e **Cancel**.
+Opens a modal dialog with **Confirm** and **Cancel** buttons.
 
 ```lua
-Library:Dialog("Resetar", "Deseja restaurar as configurações?",
-    function() print("confirmou") end,
-    function() print("cancelou") end
+Library:Dialog("Reset", "Do you want to restore default settings?",
+    function() print("confirmed") end,
+    function() print("canceled") end
 )
 ```
 
-> A função **aguarda** o fim da animação de abertura (~0,35 s) antes de continuar. Se chamar dentro de um callback e não quiser bloquear, use `task.spawn`.
+> This function **yields** until the opening animation finishes (\~0.35 s) before continuing. If calling it inside a callback and you don't want to block execution, wrap it in `task.spawn`.
 
 ### `Window:SelectTab(tab)`
 
-Seleciona uma aba por código.
+Programmatically selects a tab.
 
 ### `Window:UpdateIslandState()`
 
-Reaplica o estado visual da ilha de abas (normalmente você não precisa chamar).
+Reapplies the visual state of the tab island (you normally do not need to call this).
 
 ### `Library:Watermark(...)`
 
-Existe apenas por compatibilidade; **não faz nada** (recurso removido).
+Exists solely for backwards compatibility; **does nothing** (feature removed).
 
 ---
 
-## Exemplo completo
+## Complete Example
 
 ```lua
 local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/Spectro3n/StoppedUIExternal/refs/heads/main/UI.lua"))()
@@ -626,53 +625,53 @@ local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/Spect
 Library:SetTheme("Stopped")
 local Window = Library.new("Stopped Hub", Enum.KeyCode.RightShift)
 
--- ═════════ ABA: COMBAT ═════════
+-- ═════════ TAB: COMBAT ═════════
 local Combat = Window:new_tab("Combat", "⚔")
 
 local Aim = Combat:new_section("Aimbot", "Left")
 
-Aim:element("Toggle", "Ativar", {
-    flag = "aim_on", default = false, desc = "Liga a mira assistida",
+Aim:element("Toggle", "Enable", {
+    flag = "aim_on", default = false, desc = "Enables aim assist",
 }, function(d)
     print("Aimbot:", d.Toggle)
 end):add_keybind(Enum.KeyCode.E, "Hold")
 
-Aim:element("Slider", "Suavidade", {
+Aim:element("Slider", "Smoothness", {
     flag = "aim_smooth", min = 0, max = 1, default = 0.25, decimals = 2, step = 0.05,
 }, function(d)
-    print("Suavidade:", d.Slider)
+    print("Smoothness:", d.Slider)
 end):depends_on("aim_on", function(f) return f.Toggle end)
 
-Aim:element("Dropdown", "Alvo", {
-    flag = "aim_target", options = { "Cabeça", "Torso", "Pernas" }, default = "Cabeça",
+Aim:element("Dropdown", "Target", {
+    flag = "aim_target", options = { "Head", "Torso", "Legs" }, default = "Head",
 }, function(d)
-    print("Alvo:", d.Dropdown)
+    print("Target:", d.Dropdown)
 end)
 
-Aim:element("MultiDropdown", "Ignorar", {
-    flag = "aim_ignore", options = { "Amigos", "Time", "NPCs" }, default = { "Amigos" },
+Aim:element("MultiDropdown", "Ignore", {
+    flag = "aim_ignore", options = { "Friends", "Team", "NPCs" }, default = { "Friends" },
 }, function(d)
-    print("Ignorando amigos?", d.Selected["Amigos"] == true)
+    print("Ignoring friends?", d.Selected["Friends"] == true)
 end)
 
 local Fov = Combat:new_section("FOV", "Right")
 
-Fov:element("ColorPicker", "Cor do círculo", {
+Fov:element("ColorPicker", "Circle Color", {
     flag = "fov_color", default = Color3.fromRGB(45, 125, 255),
 }, function(d)
-    print("Cor:", d.Color)
+    print("Color:", d.Color)
 end)
 
-local adv = Fov:sub_folder("Avançado")
-adv:element("TextBox", "Prefixo", { flag = "prefix", placeholder = "ex: !" }, function(d)
-    print("Prefixo:", d.Text)
+local adv = Fov:sub_folder("Advanced")
+adv:element("TextBox", "Prefix", { flag = "prefix", placeholder = "e.g. !" }, function(d)
+    print("Prefix:", d.Text)
 end)
 
--- ═════════ ABA: SETTINGS ═════════
+-- ═════════ TAB: SETTINGS ═════════
 local Settings = Window:new_tab("Settings", "🛠")
 local UI = Settings:new_section("Interface", "Left")
 
-UI:element("Dropdown", "Tema", {
+UI:element("Dropdown", "Theme", {
     flag = "ui_theme",
     options = { "Default", "Stopped", "Midnight", "Ocean", "Rose", "Sunset", "Mono" },
     default = "Stopped",
@@ -680,20 +679,20 @@ UI:element("Dropdown", "Tema", {
     Library:SetTheme(d.Dropdown)
 end)
 
-UI:element("Toggle", "Lista de keybinds", { flag = "kb_list" }, function(d)
+UI:element("Toggle", "Keybind List", { flag = "kb_list" }, function(d)
     Window:KeybindList(d.Toggle)
 end)
 
-UI:element("Button", "Resetar tudo", function()
+UI:element("Button", "Reset All", function()
     task.spawn(function()
-        Library:Dialog("Resetar", "Tem certeza?", function() print("resetado") end)
+        Library:Dialog("Reset", "Are you sure?", function() print("reset") end)
     end)
 end)
 
--- Lendo valores em um loop
+-- Reading values inside a loop
 game:GetService("RunService").Heartbeat:Connect(function()
     if Library.Flags["aim_on"].Toggle then
-        local alvo   = Library.Flags["aim_target"].Dropdown
+        local target = Library.Flags["aim_target"].Dropdown
         local smooth = Library.Flags["aim_smooth"].Slider
         -- ...
     end
@@ -702,21 +701,21 @@ end)
 
 ---
 
-## Notas e armadilhas conhecidas
+## Known Notes and Pitfalls
 
-| Situação | Explicação |
-|---|---|
-| **Callback "não faz nada" e sem erro** | Todos os callbacks rodam em `pcall`. Um erro dentro deles é silencioso. Para depurar, envolva o corpo em `local ok, err = pcall(function() ... end); if not ok then warn(err) end` ou use `print` no início. |
-| **Tratei o argumento como número** | O callback do Slider (e de todos os outros) recebe tabela. Use `data.Slider`, `data.Toggle`, etc. |
-| **`elem:set_callback(fn)` não troca o comportamento** | Ele só grava `elem._callback`, mas os elementos chamam o callback passado na criação. Para trocar a lógica, use uma função intermediária que consulte uma variável sua. |
-| **`set_value` dispara o callback** | Para atualizar sem disparar, não há método público; a função interna `elem._setValue(valor, true)` (segundo argumento = silencioso) existe em Toggle, Dropdown, MultiDropdown e ColorPicker, mas é API privada e pode mudar. |
-| **Flags duplicadas** | Dois elementos com o mesmo `flag` (ou mesmo nome + seção, sem `flag`) se sobrescrevem em `Library.Flags` e `Library.Elements`. Sempre defina `flag`. |
-| **Várias janelas** | `Library.Overlay` é global e é sobrescrito pela última janela criada; popups e diálogos usam essa referência. Prefira **uma janela por execução**. |
-| **Tema aplicado antes/depois** | `SetTheme` funciona antes ou depois de criar a janela; elementos existentes são atualizados com animação. |
-| **Executor sem `getcustomasset`** | Ícones por URL/arquivo local não carregam. Use IDs do Roblox (`rbxassetid://`). |
-| **`locked = true`** | O toggle fica sempre desligado e ignora `set_value`/keybinds. |
-| **Tooltip** | Só aparece depois de ~0,8 s com o mouse parado e desaparece ao sair do elemento. |
+| Situation | Explanation |
+| --- | --- |
+| **Callback "does nothing" with no error** | All callbacks run inside `pcall`. Any error inside them fails silently. To debug, wrap the body in `local ok, err = pcall(function() ... end); if not ok then warn(err) end` or add a `print` at the start. |
+| **Treated the argument as a number** | The Slider callback (and all others) receives a table. Use `data.Slider`, `data.Toggle`, etc. |
+| **`elem:set_callback(fn)` doesn't change behavior** | It only sets `elem._callback`, whereas elements invoke the callback passed upon creation. To swap logic dynamically, use an intermediary function that checks your own variable. |
+| **`set_value` triggers the callback** | There is no public method to update silently; the internal function `elem._setValue(value, true)` (second argument = silent) exists on Toggle, Dropdown, MultiDropdown, and ColorPicker, though it is a private API and subject to change. |
+| **Duplicate flags** | Two elements sharing the same `flag` (or same name + section without a `flag`) overwrite each other in `Library.Flags` and `Library.Elements`. Always specify a unique `flag`. |
+| **Multiple windows** | `Library.Overlay` is global and gets overwritten by the most recently created window; popups and dialogs use this reference. Stick to **one window per execution**. |
+| **Applying themes before/after** | `SetTheme` works both before and after creating the window; existing elements update with an animation. |
+| **Executor without `getcustomasset`** | Icons via URL/local file will not load. Use Roblox asset IDs (`rbxassetid://`). |
+| **`locked = true`** | The toggle remains permanently off and ignores `set_value` and keybinds. |
+| **Tooltip** | Only appears after hovering still for \~0.8 s and disappears as soon as the cursor leaves the element. |
 
 ---
 
-*Documentação baseada na leitura direta de `UI.lua`.*
+*Documentation based directly on reading `UI.lua`.*
